@@ -3,20 +3,12 @@
   "WorkspaceRootPath": "C:\\Github\\RedisTest\\RedisSentinelTest\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{C936A6DC-120A-369D-83F7-31F5F92ADD8A}|RedisSentinelTest.csproj|c:\\github\\redistest\\redissentineltest\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{C936A6DC-120A-369D-83F7-31F5F92ADD8A}|RedisSentinelTest.csproj|solutionrelative:program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{C936A6DC-120A-369D-83F7-31F5F92ADD8A}|RedisSentinelTest.csproj|c:\\github\\redistest\\redissentineltest\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
       "RelativeMoniker": "D:0:0:{C936A6DC-120A-369D-83F7-31F5F92ADD8A}|RedisSentinelTest.csproj|solutionrelative:appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{C936A6DC-120A-369D-83F7-31F5F92ADD8A}|RedisSentinelTest.csproj|c:\\github\\redistest\\redissentineltest\\appsettings.uat.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
-      "RelativeMoniker": "D:0:0:{C936A6DC-120A-369D-83F7-31F5F92ADD8A}|RedisSentinelTest.csproj|solutionrelative:appsettings.uat.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{C936A6DC-120A-369D-83F7-31F5F92ADD8A}|RedisSentinelTest.csproj|c:\\github\\redistest\\redissentineltest\\redissentineltest.csproj.backup.tmp||{FA3CD31E-987B-443A-9B81-186104E8DAC1}",
-      "RelativeMoniker": "D:0:0:{C936A6DC-120A-369D-83F7-31F5F92ADD8A}|RedisSentinelTest.csproj|solutionrelative:redissentineltest.csproj.backup.tmp||{FA3CD31E-987B-443A-9B81-186104E8DAC1}"
+      "AbsoluteMoniker": "D:0:0:{C936A6DC-120A-369D-83F7-31F5F92ADD8A}|RedisSentinelTest.csproj|c:\\github\\redistest\\redissentineltest\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{C936A6DC-120A-369D-83F7-31F5F92ADD8A}|RedisSentinelTest.csproj|solutionrelative:program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -26,21 +18,8 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 20,
+          "SelectedChildIndex": 17,
           "Children": [
-            {
-              "$type": "Document",
-              "DocumentIndex": 3,
-              "Title": "RedisSentinelTest.csproj.Backup.tmp",
-              "DocumentMoniker": "C:\\Github\\RedisTest\\RedisSentinelTest\\RedisSentinelTest.csproj.Backup.tmp",
-              "RelativeDocumentMoniker": "RedisSentinelTest.csproj.Backup.tmp",
-              "ToolTip": "C:\\Github\\RedisTest\\RedisSentinelTest\\RedisSentinelTest.csproj.Backup.tmp",
-              "RelativeToolTip": "RedisSentinelTest.csproj.Backup.tmp",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
-              "WhenOpened": "2026-03-26T12:01:44.763Z",
-              "EditorCaption": ""
-            },
             {
               "$type": "Bookmark",
               "Name": "ST:129:0:{1fc202d4-d401-403c-9834-5b218574bb67}"
@@ -111,41 +90,28 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "appsettings.UAT.json",
-              "DocumentMoniker": "C:\\Github\\RedisTest\\RedisSentinelTest\\appsettings.UAT.json",
-              "RelativeDocumentMoniker": "appsettings.UAT.json",
-              "ToolTip": "C:\\Github\\RedisTest\\RedisSentinelTest\\appsettings.UAT.json",
-              "RelativeToolTip": "appsettings.UAT.json",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA8AAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-03-26T11:51:28.68Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 0,
               "Title": "appsettings.json",
               "DocumentMoniker": "C:\\Github\\RedisTest\\RedisSentinelTest\\appsettings.json",
               "RelativeDocumentMoniker": "appsettings.json",
               "ToolTip": "C:\\Github\\RedisTest\\RedisSentinelTest\\appsettings.json",
               "RelativeToolTip": "appsettings.json",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAYAAAATAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAsAAAAaAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-03-26T11:51:23.957Z",
+              "WhenOpened": "2026-03-26T13:00:16.111Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 1,
               "Title": "Program.cs",
               "DocumentMoniker": "C:\\Github\\RedisTest\\RedisSentinelTest\\Program.cs",
               "RelativeDocumentMoniker": "Program.cs",
               "ToolTip": "C:\\Github\\RedisTest\\RedisSentinelTest\\Program.cs",
               "RelativeToolTip": "Program.cs",
-              "ViewState": "AgIAAHcCAAAAAAAAAAAkwI8CAABEAAAAAAAAAA==",
+              "ViewState": "AgIAAHcBAAAAAAAAAAAQwJgBAAAJAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-03-26T11:48:09.909Z",
+              "WhenOpened": "2026-03-26T12:37:38.606Z",
               "EditorCaption": ""
             }
           ]

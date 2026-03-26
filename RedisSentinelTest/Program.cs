@@ -1,7 +1,7 @@
 ﻿/*
  * ============================================================
  *  Redis Sentinel / Single-Instance Bağlantı Test Konsolu
- *  Versiyon : 1.1.1
+ *  Versiyon : 1.2.0
  *  Gereksinimler:
  *    dotnet add package StackExchange.Redis
  *    dotnet add package Microsoft.Extensions.Configuration
@@ -30,9 +30,6 @@ using System.Threading.Tasks;
 
 namespace RedisSentinelTest
 {
-    // ============================================================
-    //  Config — appsettings.json + env vars + CLI arg'lardan yükler
-    // ============================================================
     static class Config
     {
         public static string Environment { get; private set; } = "PROD";
@@ -53,7 +50,6 @@ namespace RedisSentinelTest
         public static int SyncTimeout { get; private set; } = 3000;
         public static int AsyncTimeout { get; private set; } = 3000;
 
-        // Yüklenen dosya yolu (banner'da göstermek için)
         public static string LoadedFrom { get; private set; } = "";
 
         public static void Load(string[] args)
@@ -77,7 +73,6 @@ namespace RedisSentinelTest
             var builder = new ConfigurationBuilder()
                 .SetBasePath(basePath);
 
-            // 1) JSON dosyası
             if (File.Exists(fullConfigPath))
             {
                 builder.AddJsonFile(fullConfigPath, optional: false, reloadOnChange: false);
@@ -88,17 +83,14 @@ namespace RedisSentinelTest
                 throw new FileNotFoundException($"Config dosyası bulunamadı: {fullConfigPath}");
             }
 
-            // 2) Ortam değişkenleri — prefix: REDIS_TEST_
             builder.AddEnvironmentVariables("REDIS_TEST_");
 
-            // 3) Komut satırı argümanları (en yüksek öncelik)
-            //    --configFile AddCommandLine'a verilmez, filtrele
             var filteredArgs = new List<string>();
             for (int fi = 0; fi < args.Length; fi++)
             {
                 if (args[fi].Equals("--configFile", StringComparison.OrdinalIgnoreCase))
                 {
-                    fi++; // key + değer atla
+                    fi++;
                     continue;
                 }
 
@@ -127,7 +119,6 @@ namespace RedisSentinelTest
             SyncTimeout = GetInt(cfg, "syncTimeout", SyncTimeout);
             AsyncTimeout = GetInt(cfg, "asyncTimeout", AsyncTimeout);
 
-            // sentinelHosts: önce JSON array olarak dene
             var sectionHosts = cfg.GetSection("sentinelHosts").Get<string[]>();
             if (sectionHosts != null && sectionHosts.Length > 0)
             {
@@ -138,7 +129,6 @@ namespace RedisSentinelTest
             }
             else
             {
-                // fallback: virgülle ayrılmış string
                 var hostsRaw = cfg["sentinelHosts"];
                 if (!string.IsNullOrWhiteSpace(hostsRaw))
                 {
@@ -152,9 +142,6 @@ namespace RedisSentinelTest
             => int.TryParse(cfg[key], out var v) ? v : fallback;
     }
 
-    // ============================================================
-    //  Renkli loglayıcı
-    // ============================================================
     static class Log
     {
         static readonly object _lock = new();
@@ -193,9 +180,6 @@ namespace RedisSentinelTest
         }
     }
 
-    // ============================================================
-    //  Ana program
-    // ============================================================
     class Program
     {
         static async Task Main(string[] args)
@@ -234,9 +218,6 @@ namespace RedisSentinelTest
             Console.ReadKey();
         }
 
-        // ─────────────────────────────────────────────────────────
-        //  PROD — Sentinel testi
-        // ─────────────────────────────────────────────────────────
         static async Task RunSentinelTest()
         {
             Log.Step("SENTINEL BAĞLANTI TESTİ BAŞLIYOR");
@@ -247,26 +228,24 @@ namespace RedisSentinelTest
                 return;
             }
 
-            // 1. Sentinel node'larına tek tek ping
-            Log.Step("1/5 — Sentinel Node Erişilebilirlik Testi (TCP)");
+            Log.Step("1/6 — Sentinel Node Erişilebilirlik Testi (TCP)");
             foreach (var host in Config.SentinelHosts)
                 PingTcp(host, Config.SentinelPort, "Sentinel");
 
-            // 2. Redis port'larına ping
-            Log.Step("2/5 — Redis Port Erişilebilirlik Testi (TCP)");
+            Log.Step("2/6 — Redis Port Erişilebilirlik Testi (TCP)");
             foreach (var host in Config.SentinelHosts)
                 PingTcp(host, Config.RedisPort, "Redis");
 
-            // 3. Sentinel bağlantısı kur
-            Log.Step("3/5 — StackExchange.Redis Sentinel Bağlantısı");
+            Log.Step("3/6 — Raw Endpoint Tip Tespiti");
+            await TestRawSentinelEndpoints();
+
+            Log.Step("4/6 — StackExchange.Redis Sentinel Bağlantısı");
             var sentinel = await ConnectSentinelAsync();
             if (sentinel == null) return;
 
-            // 4. Master bilgisi sorgula
-            Log.Step("4/5 — Master Bilgisi & Replikasyon Durumu");
+            Log.Step("5/6 — Master Bilgisi & Replikasyon Durumu");
             await QuerySentinelInfo(sentinel);
 
-            // Master DB bağlantısı al
             var masterConn = await GetMasterConnectionAsync(sentinel);
             if (masterConn == null)
             {
@@ -274,17 +253,13 @@ namespace RedisSentinelTest
                 return;
             }
 
-            // 5. Okuma / Yazma testi
-            Log.Step("5/5 — Okuma / Yazma Testi");
+            Log.Step("6/6 — Okuma / Yazma Testi");
             await RunReadWriteTest(masterConn);
 
             masterConn.Dispose();
             sentinel.Dispose();
         }
 
-        // ─────────────────────────────────────────────────────────
-        //  UAT — Single Instance testi
-        // ─────────────────────────────────────────────────────────
         static async Task RunSingleInstanceTest()
         {
             Log.Step("SINGLE INSTANCE BAĞLANTI TESTİ BAŞLIYOR");
@@ -311,6 +286,7 @@ namespace RedisSentinelTest
                 return;
             }
 
+            AttachConnectionEvents(conn, "UAT");
             PrintServerInfo(conn, Config.UatHost, Config.UatPort);
 
             Log.Step("3/3 — Okuma / Yazma Testi");
@@ -319,9 +295,6 @@ namespace RedisSentinelTest
             conn.Dispose();
         }
 
-        // ─────────────────────────────────────────────────────────
-        //  TCP Ping
-        // ─────────────────────────────────────────────────────────
         static void PingTcp(string host, int port, string label)
         {
             Log.Info($"TCP bağlantı deneniyor → {host}:{port} ({label})");
@@ -348,14 +321,46 @@ namespace RedisSentinelTest
             }
         }
 
-        // ─────────────────────────────────────────────────────────
-        //  Sentinel bağlantısı
-        // ─────────────────────────────────────────────────────────
+        static async Task TestRawSentinelEndpoints()
+        {
+            foreach (var host in Config.SentinelHosts)
+            {
+                try
+                {
+                    var opts = new ConfigurationOptions
+                    {
+                        User = Config.AclUsername,
+                        Password = Config.AclPassword,
+                        ConnectTimeout = Config.ConnectTimeout,
+                        SyncTimeout = Config.SyncTimeout,
+                        AsyncTimeout = Config.AsyncTimeout,
+                        AbortOnConnectFail = false,
+                        AllowAdmin = true
+                    };
+
+                    opts.EndPoints.Add(host, Config.SentinelPort);
+
+                    Log.Info($"Raw endpoint test → {host}:{Config.SentinelPort}");
+
+                    using var conn = await ConnectionMultiplexer.ConnectAsync(opts);
+
+                    foreach (var ep in conn.GetEndPoints())
+                    {
+                        var server = conn.GetServer(ep);
+                        Log.Info($"  Endpoint:{ep}  ServerType:{server.ServerType}  IsConnected:{server.IsConnected}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn($"  Raw test hata → {host}:{Config.SentinelPort}  {ex.Message}");
+                }
+            }
+        }
         static async Task<ConnectionMultiplexer?> ConnectSentinelAsync()
         {
             if (Config.SentinelHosts == null || Config.SentinelHosts.Length == 0)
             {
-                Log.Error("Sentinel endpoint listesi boş. No endpoints specified hatasının sebebi bu.");
+                Log.Error("Sentinel endpoint listesi boş.");
                 return null;
             }
 
@@ -363,15 +368,18 @@ namespace RedisSentinelTest
             {
                 CommandMap = CommandMap.Sentinel,
                 TieBreaker = "",
-                ServiceName = Config.MasterName,
-                Password = Config.AclPassword,
-                User = Config.AclUsername,
                 ConnectTimeout = Config.ConnectTimeout,
                 SyncTimeout = Config.SyncTimeout,
                 AsyncTimeout = Config.AsyncTimeout,
                 AbortOnConnectFail = false,
                 AllowAdmin = true
             };
+
+            if (!string.IsNullOrWhiteSpace(Config.AclUsername))
+                options.User = Config.AclUsername;
+
+            if (!string.IsNullOrWhiteSpace(Config.AclPassword))
+                options.Password = Config.AclPassword;
 
             foreach (var host in Config.SentinelHosts)
             {
@@ -383,18 +391,13 @@ namespace RedisSentinelTest
             Log.Info($"Sentinel hostlar: {string.Join(", ", Config.SentinelHosts)}");
             Log.Info($"Master adı: {Config.MasterName}");
 
-            if (options.EndPoints.Count == 0)
-            {
-                Log.Error("ConfigurationOptions.EndPoints boş kaldı.");
-                return null;
-            }
-
-            var sw = Stopwatch.StartNew();
-
             try
             {
+                var sw = Stopwatch.StartNew();
                 var conn = await ConnectionMultiplexer.ConnectAsync(options);
                 sw.Stop();
+
+                AttachConnectionEvents(conn, "SENTINEL");
                 Log.Ok($"Sentinel bağlantısı kuruldu ({sw.ElapsedMilliseconds} ms)");
                 return conn;
             }
@@ -405,9 +408,6 @@ namespace RedisSentinelTest
             }
         }
 
-        // ─────────────────────────────────────────────────────────
-        //  Sentinel'den master/slave bilgisi
-        // ─────────────────────────────────────────────────────────
         static string GetValue(KeyValuePair<string, string>[] items, string key)
         {
             foreach (var item in items)
@@ -458,57 +458,91 @@ namespace RedisSentinelTest
             }
         }
 
-        // ─────────────────────────────────────────────────────────
-        //  Master bağlantısı al (Sentinel üzerinden)
-        // ─────────────────────────────────────────────────────────
         static async Task<ConnectionMultiplexer?> GetMasterConnectionAsync(ConnectionMultiplexer sentinel)
         {
             Log.Info("Sentinel üzerinden master bağlantısı alınıyor...");
 
-            try
+            var resolved = await ResolveMasterEndpointAsync(sentinel);
+            if (resolved == null)
             {
-                var firstEndpoint = sentinel.GetEndPoints().FirstOrDefault();
-                if (firstEndpoint == null)
-                {
-                    Log.Error("Sentinel bağlantısında endpoint bulunamadı.");
-                    return null;
-                }
-
-                var sentinelServer = sentinel.GetServer(firstEndpoint);
-                var masterEndpoint = await sentinelServer.SentinelGetMasterAddressByNameAsync(Config.MasterName);
-
-                if (masterEndpoint is not IPEndPoint ipEndPoint)
-                {
-                    Log.Error($"Master endpoint IPEndPoint değil: {masterEndpoint}");
-                    return null;
-                }
-
-                var host = ipEndPoint.Address.ToString();
-                var port = ipEndPoint.Port;
-
-                Log.Ok($"Master bulundu → {host}:{port}");
-
-                var masterOptions = BuildSingleOptions(host, port);
-
-                var sw = Stopwatch.StartNew();
-                var masterConn = await ConnectionMultiplexer.ConnectAsync(masterOptions);
-                sw.Stop();
-
-                Log.Ok($"Master'a doğrudan bağlantı kuruldu ({sw.ElapsedMilliseconds} ms)");
-                PrintServerInfo(masterConn, host, port);
-
-                return masterConn;
-            }
-            catch (Exception ex)
-            {
-                Log.Error($"Master bağlantısı kurulamadı: {ex.Message}");
+                Log.Error("Hiçbir Sentinel endpoint'inden master bilgisi alınamadı.");
                 return null;
             }
+
+            var host = resolved.Address.ToString();
+            var port = resolved.Port;
+
+            Log.Ok($"Master bulundu → {host}:{port}");
+
+            var masterOptions = BuildSingleOptions(host, port);
+
+            for (int attempt = 1; attempt <= 3; attempt++)
+            {
+                try
+                {
+                    var sw = Stopwatch.StartNew();
+                    var masterConn = await ConnectionMultiplexer.ConnectAsync(masterOptions);
+                    sw.Stop();
+
+                    AttachConnectionEvents(masterConn, $"MASTER {host}:{port}");
+                    Log.Ok($"Master'a doğrudan bağlantı kuruldu ({sw.ElapsedMilliseconds} ms)  deneme:{attempt}");
+                    PrintServerInfo(masterConn, host, port);
+
+                    return masterConn;
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn($"Master bağlantı denemesi başarısız ({attempt}/3): {ex.Message}");
+                    if (attempt < 3)
+                        await Task.Delay(750 * attempt);
+                }
+            }
+
+            Log.Error("Master'a bağlantı kurulamadı.");
+            return null;
         }
 
-        // ─────────────────────────────────────────────────────────
-        //  Okuma / Yazma testi
-        // ─────────────────────────────────────────────────────────
+        static async Task<IPEndPoint?> ResolveMasterEndpointAsync(ConnectionMultiplexer sentinel)
+        {
+            var endpoints = sentinel.GetEndPoints().ToArray();
+            if (endpoints.Length == 0)
+            {
+                Log.Error("Sentinel connection içinde endpoint yok.");
+                return null;
+            }
+
+            foreach (var ep in endpoints)
+            {
+                try
+                {
+                    var server = sentinel.GetServer(ep);
+                    Log.Info($"Master discovery deneniyor → sentinel:{ep}");
+
+                    if (!server.IsConnected)
+                    {
+                        Log.Warn($"  Sentinel bağlı değil, atlanıyor: {ep}");
+                        continue;
+                    }
+
+                    var masterEndpoint = await server.SentinelGetMasterAddressByNameAsync(Config.MasterName);
+
+                    if (masterEndpoint is IPEndPoint ipEndPoint)
+                    {
+                        Log.Ok($"  Master bilgisi alındı ← {ep}");
+                        return ipEndPoint;
+                    }
+
+                    Log.Warn($"  Geçersiz master endpoint döndü: {masterEndpoint}");
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn($"  Sentinel {ep} sorgusunda hata: {ex.Message}");
+                }
+            }
+
+            return null;
+        }
+
         static async Task RunReadWriteTest(IConnectionMultiplexer conn)
         {
             var db = conn.GetDatabase(Config.Database);
@@ -610,9 +644,6 @@ namespace RedisSentinelTest
             PrintSummary(writtenKeys.Count, failures, readOk, readFail, deleted);
         }
 
-        // ─────────────────────────────────────────────────────────
-        //  Yardımcı: ConfigurationOptions (single instance)
-        // ─────────────────────────────────────────────────────────
         static ConfigurationOptions BuildSingleOptions(string? host = null, int? port = null)
         {
             var actualHost = host ?? Config.UatHost;
@@ -634,9 +665,39 @@ namespace RedisSentinelTest
             return opts;
         }
 
-        // ─────────────────────────────────────────────────────────
-        //  Yardımcı: Sunucu bilgileri
-        // ─────────────────────────────────────────────────────────
+        static void AttachConnectionEvents(ConnectionMultiplexer conn, string name)
+        {
+            conn.ConnectionFailed += (_, e) =>
+            {
+                Log.Warn($"{name} ConnectionFailed → {e.EndPoint}  FailureType:{e.FailureType}  Exception:{e.Exception?.Message}");
+            };
+
+            conn.ConnectionRestored += (_, e) =>
+            {
+                Log.Ok($"{name} ConnectionRestored → {e.EndPoint}  FailureType:{e.FailureType}");
+            };
+
+            conn.InternalError += (_, e) =>
+            {
+                Log.Warn($"{name} InternalError → {e.Exception?.Message}");
+            };
+
+            conn.ErrorMessage += (_, e) =>
+            {
+                Log.Warn($"{name} ErrorMessage → {e.Message}");
+            };
+
+            conn.ConfigurationChanged += (_, e) =>
+            {
+                Log.Info($"{name} ConfigurationChanged → {e.EndPoint}");
+            };
+
+            conn.HashSlotMoved += (_, e) =>
+            {
+                Log.Info($"{name} HashSlotMoved → Old:{e.OldEndPoint} New:{e.NewEndPoint}");
+            };
+        }
+
         static void PrintServerInfo(IConnectionMultiplexer conn, string host, int port)
         {
             try
@@ -657,9 +718,6 @@ namespace RedisSentinelTest
             }
         }
 
-        // ─────────────────────────────────────────────────────────
-        //  Yardımcı: Özet kutusu
-        // ─────────────────────────────────────────────────────────
         static void PrintSummary(int written, int writeFail, int readOk, int readFail, int deleted)
         {
             Console.WriteLine();
@@ -688,9 +746,6 @@ namespace RedisSentinelTest
             Console.ResetColor();
         }
 
-        // ─────────────────────────────────────────────────────────
-        //  Banner & Config ekranı
-        // ─────────────────────────────────────────────────────────
         static void PrintBanner()
         {
             Console.Clear();
@@ -702,7 +757,7 @@ namespace RedisSentinelTest
   ██╔══██╗██╔══╝  ██║  ██║██║╚════██║       ██║   ██╔══╝  ╚════██║   ██║   
   ██║  ██║███████╗██████╔╝██║███████║       ██║   ███████╗███████║   ██║   
   ╚═╝  ╚═╝╚══════╝╚═════╝ ╚═╝╚══════╝       ╚═╝   ╚══════╝╚══════╝   ╚═╝   
-     Sentinel Bağlantı Test Konsolu v1.1 by Polar Bilgisayar Ltd.Şti.
+     Sentinel Bağlantı Test Konsolu v1.2 by Polar Bilgisayar Ltd.Şti.
                           www.polarcomputer.com
 ");
             Console.ResetColor();
